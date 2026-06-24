@@ -1,0 +1,158 @@
+openapi: 3.0.3
+info:
+  title: SEO Audit API
+  version: 1.0.0
+  description: API for triggering and retrieving SEO audits
+
+paths:
+  /api/audit:
+    post:
+      summary: Trigger a new SEO audit
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                url:
+                  type: string
+                  format: uri
+                  example: "https://example.com"
+              required:
+                - url
+      responses:
+        '202':
+          description: Audit accepted for processing
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditResponse'
+        '400':
+          description: Invalid URL or request format
+
+  /api/audit/{id}:
+    get:
+      summary: Get audit result by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Audit completed successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditResult'
+        '404':
+          description: Audit not found
+
+  /api/export/pdf/{id}:
+    get:
+      summary: Download audit report as PDF
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: PDF binary stream
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        '404':
+          description: Audit not found
+
+components:
+  schemas:
+    AuditResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [pending, processing, completed, failed]
+        estimated_completion_seconds:
+          type: integer
+          minimum: 5
+          maximum: 120
+
+    AuditResult:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        url:
+          type: string
+          format: uri
+        status:
+          type: string
+          enum: [completed, failed]
+        overall_score:
+          type: integer
+          minimum: 0
+          maximum: 100
+        category_scores:
+          type: object
+          properties:
+            technical:
+              type: integer
+              minimum: 0
+              maximum: 100
+            onpage:
+              type: integer
+              minimum: 0
+              maximum: 100
+            performance:
+              type: integer
+              minimum: 0
+              maximum: 100
+            mobile:
+              type: integer
+              minimum: 0
+              maximum: 100
+        issues:
+          type: array
+          items:
+            $ref: '#/components/schemas/Issue'
+        created_at:
+          type: string
+          format: date-time
+        completed_at:
+          type: string
+          format: date-time
+
+    Issue:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum: [meta, heading, link, image, performance, mobile, security]
+        severity:
+          type: string
+          enum: [critical, warning, info]
+        selector:
+          type: string
+        description:
+          type: string
+        recommendation:
+          type: string
+        impact_score:
+          type: integer
+          minimum: 1
+          maximum: 10
